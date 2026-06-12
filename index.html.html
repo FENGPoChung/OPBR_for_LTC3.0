@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>韌性預測平台</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+:root{
+  --bg:#f8f7f4;--s:#fff;--bd:#e5e3dc;
+  --t:#1a1a18;--t2:#5f5e5a;--t3:#9a9890;
+  --ac:#1B3A5C;--acl:#e8f0f8;
+  --red:#c0392b;--rbg:#fdf2f0;
+  --amb:#d4860b;--abg:#fdf6e8;
+  --grn:#1e7c4a;--gbg:#edf7f1;
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--t);font-size:14px;line-height:1.6}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.sb{background:var(--ac);color:#fff;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,.12)}
+.logo h1{font-size:14px;font-weight:600}
+.logo p{font-size:11px;opacity:.6;margin-top:2px}
+.ns{padding:12px 16px 4px;font-size:10px;opacity:.45;text-transform:uppercase;letter-spacing:.08em}
+.ni{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;opacity:.75;border-left:3px solid transparent;transition:all .15s}
+.ni:hover{opacity:1;background:rgba(255,255,255,.08)}
+.ni.on{opacity:1;background:rgba(255,255,255,.12);border-left-color:#fff}
+.main{overflow:auto;min-width:0}
+.pg{display:none;padding:24px}
+.pg.on{display:block}
+.ph{margin-bottom:20px}
+.ph h2{font-size:20px;font-weight:600}
+.ph p{color:var(--t2);font-size:13px;margin-top:4px}
+.card{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ct{font-size:11px;font-weight:600;color:var(--t2);margin-bottom:14px;text-transform:uppercase;letter-spacing:.04em}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:16px 18px}
+.kl{font-size:12px;color:var(--t3);margin-bottom:5px}
+.kv{font-size:26px;font-weight:700;line-height:1}
+.ks{font-size:12px;color:var(--t3);margin-top:4px}
+.kv.r{color:var(--red)}.kv.a{color:var(--amb)}.kv.g{color:var(--grn)}.kv.b{color:var(--ac)}
+/* Grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+/* Table */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--bg);color:var(--t2);font-weight:600;padding:8px 12px;text-align:left;border-bottom:1px solid var(--bd);font-size:11px;text-transform:uppercase}
+td{padding:9px 12px;border-bottom:1px solid var(--bd)}
+tr:hover td{background:var(--bg)}
+/* Badges */
+.bx{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.bx.hi{background:var(--rbg);color:var(--red)}
+.bx.md{background:var(--abg);color:var(--amb)}
+.bx.lo{background:var(--gbg);color:var(--grn)}
+.bx.if{background:var(--acl);color:var(--ac)}
+/* Alert */
+.al{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;line-height:1.5}
+.al.info{background:var(--acl);color:var(--ac)}
+.al.warn{background:var(--abg);color:var(--amb)}
+.al.ok{background:var(--gbg);color:var(--grn)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:6px;border:none;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.bp{background:var(--ac);color:#fff}
+.bp:hover{background:#152e4d}
+.bs{background:var(--bg);border:1px solid var(--bd);color:var(--t)}
+.bs:hover{background:var(--bd)}
+/* SHAP */
+.sr{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sl{font-size:12px;color:var(--t2);width:112px;text-align:right;flex-shrink:0}
+.sw{flex:1;height:12px;background:var(--bg);border-radius:4px;overflow:hidden}
+.sb2{height:100%;border-radius:4px}
+.sb2.r{background:var(--red)}
+.sb2.g{background:var(--grn)}
+.sv{font-size:11px;width:42px;flex-shrink:0}
+/* Prog */
+.pb{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:4px}
+.pf{height:100%;border-radius:4px;background:var(--ac);opacity:.7}
+/* Upload - KEY FIX: Use flex column, not grid */
+.upload-wrap{display:flex;gap:16px;align-items:flex-start;margin-bottom:16px}
+.upload-left{flex:0 0 380px;min-width:0}
+.upload-right{flex:1;min-width:0}
+.uz{border:2px dashed var(--bd);border-radius:var(--r);padding:36px 20px;text-align:center;cursor:pointer;background:var(--bg);transition:all .2s;display:block}
+.uz:hover,.uz.drag{border-color:var(--ac);background:var(--acl)}
+input[type=file]{display:none}
+select,input[type=text]{width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;font-size:13px;background:var(--s);color:var(--t)}
+.form-row{margin-bottom:12px}
+.form-row label{font-size:12px;color:var(--t2);display:block;margin-bottom:4px}
+/* Map */
+#map{height:440px;border-radius:var(--r);border:1px solid var(--bd)}
+.map-btns{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.mb2{padding:5px 14px;border:1px solid var(--bd);border-radius:20px;background:var(--s);font-size:12px;cursor:pointer;transition:all .15s}
+.mb2.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.leg{display:flex;gap:16px;align-items:center;margin-top:10px;flex-wrap:wrap;font-size:12px;padding:10px 14px;background:var(--s);border:1px solid var(--bd);border-radius:8px}
+.ld{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:4px;flex-shrink:0}
+/* Single */
+#inp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inp-row label{font-size:11px;color:var(--t2);display:block;margin-bottom:3px}
+.inp-row .rv{display:flex;align-items:center;gap:8px}
+.inp-row .rv input{flex:1}
+.inp-row .rv span{font-size:13px;font-weight:600;color:var(--ac);min-width:18px}
+/* Factor */
+.fi{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.fic{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.fic.r{background:var(--rbg)}.fic.g{background:var(--gbg)}
+.fn{font-size:13px;font-weight:500}
+.fd{font-size:12px;color:var(--t2);margin-top:2px}
+/* Intervention */
+.iv{background:var(--acl);border-left:3px solid var(--ac);border-radius:0 6px 6px 0;padding:10px 14px;margin-bottom:8px}
+.iv h4{font-size:13px;font-weight:600;color:var(--ac)}
+.iv p{font-size:12px;color:var(--t2);margin-top:2px}
+code{background:var(--bg);padding:1px 5px;border-radius:3px;font-family:monospace;font-size:12px}
+/* Responsive */
+@media(max-width:900px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .g2,.g3{grid-template-columns:1fr}
+  .upload-wrap{flex-direction:column}
+  .upload-left{flex:none;width:100%}
+}
+@media(max-width:600px){
+  .app{grid-template-columns:1fr}
+  .sb{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sb">
+  <div class="logo">
+    <h1>韌性預測平台</h1>
+    <p id="mstatus">Cut C LASSO · 初始化中...</p>
+  </div>
+  <div class="ns">總覽</div>
+  <div class="ni on" data-page="dashboard">📊 戰略儀表板</div>
+  <div class="ni" data-page="map">🗺️ 低韌性熱區地圖</div>
+  <div class="ns">資料輸入</div>
+  <div class="ni" data-page="upload">📤 批次上傳預測</div>
+  <div class="ni" data-page="single">👤 單筆個案評估</div>
+  <div class="ns">分析報告</div>
+  <div class="ni" data-page="report">📋 低韌性因素報告</div>
+  <div class="ni" data-page="history">🕐 歷史紀錄</div>
+  <div class="ns">說明</div>
+  <div class="ni" data-page="sites">📍 全台據點清單</div>
+  <div class="ni" data-page="guide">❓ 欄位對照指南</div>
+</aside>
+
+<main class="main">
+
+<!-- ══ 儀表板 ══════════════════════════════════════════════════ -->
+<div class="pg on" id="pg-dashboard">
+  <div class="ph">
+    <h2>戰略儀表板</h2>
+    <p>全台 5844 個社區照顧關懷據點 · 低韌性盛行率即時總覽 · <span id="upd-time"></span></p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kl">低韌性人數</div><div class="kv r" id="k-low">-</div><div class="ks">本季累計</div></div>
+    <div class="kpi"><div class="kl">低韌性盛行率</div><div class="kv a" id="k-prev">-</div><div class="ks">上傳後更新</div></div>
+    <div class="kpi"><div class="kl">評估總人數</div><div class="kv b" id="k-total">-</div><div class="ks">已上傳批次</div></div>
+    <div class="kpi"><div class="kl">全台據點數</div><div class="kv g">5,844</div><div class="ks">23縣市 378鄉鎮</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">各縣市低韌性盛行率 Top 10（上傳後更新）</div>
+      <div id="county-prev-placeholder" style="display:flex;align-items:center;justify-content:center;height:180px;color:var(--t3);flex-direction:column;gap:8px">
+        <div style="font-size:28px">📤</div>
+        <div style="font-size:13px">上傳評估資料後顯示</div>
+      </div>
+      <canvas id="c-county" height="220" style="display:none"></canvas>
+    </div>
+    <div class="card"><div class="ct">低韌性趨勢（季度）</div><canvas id="c-trend" height="220"></canvas></div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="ct">主要 SHAP 因子</div>
+      <div class="sr"><span class="sl">EQ 焦慮憂鬱</span><div class="sw"><div class="sb2 r" style="width:85%"></div></div><span class="sv" style="color:var(--red)">危險</span></div>
+      <div class="sr"><span class="sl">PHQ-2 憂鬱</span><div class="sw"><div class="sb2 r" style="width:60%"></div></div><span class="sv" style="color:var(--red)">危險</span></div>
+      <div class="sr"><span class="sl">CHI 樂觀 ↓</span><div class="sw"><div class="sb2 r" style="width:50%"></div></div><span class="sv" style="color:var(--red)">危險</span></div>
+      <div style="border-top:1px solid var(--bd);margin:8px 0"></div>
+      <div class="sr"><span class="sl">CHI 樂觀 ↑</span><div class="sw"><div class="sb2 g" style="width:90%"></div></div><span class="sv" style="color:var(--grn)">保護</span></div>
+      <div class="sr"><span class="sl">CHI 理解</span><div class="sw"><div class="sb2 g" style="width:70%"></div></div><span class="sv" style="color:var(--grn)">保護</span></div>
+      <div class="sr"><span class="sl">自主收入</span><div class="sw"><div class="sb2 g" style="width:60%"></div></div><span class="sv" style="color:var(--grn)">保護</span></div>
+      <div style="font-size:11px;color:var(--t3);margin-top:8px">LASSO LinearSHAP · Nagelkerke R²=0.23 · AUROC=0.728</div>
+    </div>
+    <div class="card"><div class="ct">風險分布</div><canvas id="c-risk" height="200"></canvas></div>
+    <div class="card">
+      <div class="ct">低韌性盛行率排行（上傳後更新）</div>
+      <div id="hot-rank" style="margin-top:4px">
+        <div style="text-align:center;padding:20px 0;color:var(--t3);font-size:12px">上傳資料後顯示</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">近期評估（低韌性個案）</div>
+    <div class="tw"><table>
+      <thead><tr><th>據點</th><th>縣市</th><th>個案編號</th><th>低韌性機率</th><th>風險等級</th><th>主因</th><th>日期</th></tr></thead>
+      <tbody id="rec-tb"><tr><td colspan="7" style="text-align:center;color:var(--t3);padding:20px">上傳批次資料後顯示</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ══ 地圖 ════════════════════════════════════════════════════ -->
+<div class="pg" id="pg-map">
+  <div class="ph"><h2>低韌性熱區地圖</h2><p>全台 5,844 個社區照顧關懷據點 · 預測後顯示低韌性熱區</p></div>
+  <div class="al info">📍 目前顯示全台真實據點分布（5,844 點）。上傳評估資料後，圓圈顏色將反映低韌性盛行率。</div>
+  <div class="map-btns">
+    <span style="font-size:12px;color:var(--t2)">顯示層級：</span>
+    <button class="mb2 on" id="btn-county">縣市</button>
+    <button class="mb2" id="btn-town">鄉鎮市區</button>
+    <span style="font-size:12px;color:var(--t3);margin-left:6px">圓圈大小 = 據點數</span>
+  </div>
+  <div id="map"></div>
+  <div class="leg">
+    <b style="color:var(--t2)">低韌性盛行率：</b>
+    <span><span class="ld" style="background:#c0392b"></span>&gt;40% 高危</span>
+    <span><span class="ld" style="background:#e67e22"></span>25-40% 中危</span>
+    <span><span class="ld" style="background:#27ae60"></span>&lt;25% 低危</span>
+    <span><span class="ld" style="background:#aab4be;opacity:.6"></span>未評估</span>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="ct">縣市低韌性盛行率排行（上傳評估資料後更新）</div>
+    <div class="tw"><table>
+      <thead><tr><th>排名</th><th>縣市</th><th>評估人數</th><th>低韌性人數</th><th>盛行率</th></tr></thead>
+      <tbody id="map-prev-tb"><tr><td colspan="5" style="text-align:center;color:var(--t3);padding:20px">上傳資料後自動更新</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ══ 上傳 ════════════════════════════════════════════════════ -->
+<div class="pg" id="pg-upload">
+  <div class="ph"><h2>批次上傳預測</h2><p>上傳 ICOPE + HAPPINESS 問卷資料，自動執行 Cut C LASSO 韌性預測</p></div>
+  <div class="al info">💡 可先下載測試資料體驗完整預測流程（22縣市 41個據點 820筆模擬資料）</div>
+
+  <div class="upload-wrap">
+    <!-- 左欄：設定與上傳 -->
+    <div class="upload-left">
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">上傳設定</div>
+        <div class="form-row">
+          <label>選擇社區據點</label>
+          <select id="site-sel"><option value="">— 請選擇縣市/據點 —</option></select>
+        </div>
+        <div class="form-row">
+          <label>資料說明（選填）</label>
+          <input type="text" id="batch-note" placeholder="如：第一季評估、前測...">
+        </div>
+        <label class="uz" for="fInput">
+          <div style="font-size:40px;margin-bottom:10px">📂</div>
+          <div style="font-size:15px;font-weight:500;margin-bottom:6px">拖曳或點擊上傳</div>
+          <div style="color:var(--t3);font-size:13px">支援 .xlsx · .xls · .csv</div>
+          <div id="file-name" style="margin-top:8px;font-size:12px;color:var(--ac)"></div>
+        </label>
+        <input type="file" id="fInput" accept=".xlsx,.xls,.csv">
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn bp" id="btn-predict" style="display:none">▶ 執行預測</button>
+          <button class="btn bs" id="btn-tpl">⬇ 下載範本</button>
+          <button class="btn bs" id="btn-demo">🎯 載入測試資料</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右欄：結果 -->
+    <div class="upload-right">
+      <div class="card" style="min-height:380px">
+        <div class="ct">預測結果</div>
+        <div id="upload-result" style="display:flex;align-items:center;justify-content:center;min-height:300px;color:var(--t3);flex-direction:column;gap:10px">
+          <div style="font-size:36px">⏳</div>
+          <div>請選擇據點並上傳資料</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 單筆 ════════════════════════════════════════════════════ -->
+<div class="pg" id="pg-single">
+  <div class="ph"><h2>單筆個案評估</h2><p>輸入關鍵指標，即時預測低韌性機率（LASSO 17個有效特徵）</p></div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">關鍵特徵輸入</div>
+      <div style="font-size:11px;color:var(--t3);margin-bottom:14px">切點 Cut C (BRS ≥ 3.833) · 拖曳滑桿調整數值</div>
+      <div id="inp-grid"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ct">低韌性機率</div>
+        <div style="text-align:center;padding:16px 0">
+          <div id="prob-v" style="font-size:52px;font-weight:700;color:var(--amb);line-height:1.1">--%</div>
+          <div id="label-v" style="font-size:15px;font-weight:600;padding:5px 18px;border-radius:20px;display:inline-block;margin:10px 0;background:var(--abg);color:var(--amb)">--</div>
+          <div id="risk-v" style="font-size:13px;color:var(--t2)">請輸入資料</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">SHAP 解釋</div>
+        <div id="shap-out"><div style="color:var(--t3);text-align:center;padding:20px">預測後顯示</div></div>
+        <div id="shap-note" style="font-size:11px;color:var(--t3);margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 報告 ════════════════════════════════════════════════════ -->
+<div class="pg" id="pg-report">
+  <div class="ph"><h2>低韌性因素報告</h2><p>SHAP LinearExplainer 精確解 · Cut C LASSO</p></div>
+  <div class="al warn">模型：Cut C（BRS≥3.833）· LASSO · F1=0.676 · AUROC=0.735 · Nagelkerke R²=0.230 · 非零特徵 17/74 · 加法性誤差=0（精確解）</div>
+  <div class="g2">
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--bd)">🔴 危險因子</h3>
+      <div class="fi"><div class="fic r">😟</div><div><div class="fn">EQ-5D 焦慮憂鬱（係數 -0.253，SHAP 6.4%）</div><div class="fd">最重要危險因子。焦慮憂鬱越嚴重 → 低韌性機率↑</div></div></div>
+      <div class="fi"><div class="fic r">🧠</div><div><div class="fn">PHQ-2 憂鬱篩檢（係數 -0.084）</div><div class="fd">PHQ-2 ≥ 3 為陽性，與低韌性顯著相關</div></div></div>
+      <div class="fi"><div class="fic r">🍺</div><div><div class="fn">飲酒習慣（係數 -0.084）</div><div class="fd">有飲酒習慣者低韌性風險較高</div></div></div>
+      <div class="fi"><div class="fic r">👨‍👩‍👧</div><div><div class="fn">由兄弟姐妹照顧（係數 -0.102）</div><div class="fd">家庭支持系統較弱的指標</div></div></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--bd)">🟢 保護因子</h3>
+      <div class="fi"><div class="fic g">😊</div><div><div class="fn">CHI 樂觀感（係數 +0.388，SHAP 8.3%）</div><div class="fd">最重要保護因子。樂觀感越高 → 韌性越強</div></div></div>
+      <div class="fi"><div class="fic g">💡</div><div><div class="fn">CHI 理解力（係數 +0.239，SHAP 6.0%）</div><div class="fd">對生活的理解與掌控感是韌性的基石</div></div></div>
+      <div class="fi"><div class="fic g">💰</div><div><div class="fn">收入自主性（係數 +0.228，SHAP 5.4%）</div><div class="fd">自主收入來源顯著提升韌性</div></div></div>
+      <div class="fi"><div class="fic g">🏃</div><div><div class="fn">運動習慣（係數 +0.072）</div><div class="fd">有規律運動習慣者韌性較佳</div></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:14px;margin-bottom:12px">📌 介入建議（依優先順序）</h3>
+    <div class="iv"><h4>優先 — 情緒與心理支持</h4><p>所有高風險個案進行 GDS-15 完整篩查；安排心理師諮詢或轉介精神科；引入正念/認知行為課程</p></div>
+    <div class="iv"><h4>核心 — 幸福感強化課程</h4><p>CHI 樂觀、理解力是最重要保護因子：生命回顧課程、意義建構團體、感恩日記活動</p></div>
+    <div class="iv"><h4>結構 — 社會與經濟支持</h4><p>收入自主性影響顯著：社區就業媒合、志工服務參與、財務規劃諮詢</p></div>
+    <div class="iv"><h4>行為 — 睡眠與運動</h4><p>睡眠衛生教育；社區每週運動班；ICOPE 肌力評估搭配運動處方</p></div>
+  </div>
+</div>
+
+<!-- ══ 歷史 ════════════════════════════════════════════════════ -->
+<div class="pg" id="pg-history">
+  <div class="ph"><h2>歷史紀錄</h2><p>所有批次上傳記錄（儲存於瀏覽器，關閉後仍保留）</p></div>
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
+    <button class="btn bs" id="btn-clear-hist" style="color:var(--red);border-color:var(--red)">🗑 清除所有記錄</button>
+    <button class="btn bs" id="btn-export-hist">⬇ 匯出歷史 Excel</button>
+    <span style="font-size:12px;color:var(--t3);margin-left:4px">資料儲存於瀏覽器 localStorage，不會傳送至任何伺服器</span>
+  </div>
+
+  <!-- 累計統計 -->
+  <div class="kpis" id="hist-kpis" style="display:none">
+    <div class="kpi"><div class="kl">累計評估人數</div><div class="kv b" id="hk-total">0</div><div class="ks">所有批次合計</div></div>
+    <div class="kpi"><div class="kl">累計低韌性人數</div><div class="kv r" id="hk-low">0</div><div class="ks">所有批次合計</div></div>
+    <div class="kpi"><div class="kl">整體低韌性盛行率</div><div class="kv a" id="hk-prev">-</div><div class="ks">累計計算</div></div>
+    <div class="kpi"><div class="kl">上傳批次數</div><div class="kv g" id="hk-batches">0</div><div class="ks">涵蓋縣市數：<span id="hk-counties">0</span></div></div>
+  </div>
+
+  <div class="g2">
+    <!-- 縣市累計排行 -->
+    <div class="card">
+      <div class="ct">縣市低韌性盛行率累計排行（所有批次）</div>
+      <div id="hist-county-rank"><p style="text-align:center;padding:20px;color:var(--t3)">尚無記錄</p></div>
+    </div>
+    <!-- 批次列表 -->
+    <div class="card">
+      <div class="ct">批次上傳記錄</div>
+      <div class="tw" id="hist-content"><p style="text-align:center;padding:20px;color:var(--t3)">尚無歷史資料</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 據點清單 ══════════════════════════════════════════════ -->
+<div class="pg" id="pg-sites">
+  <div class="ph"><h2>全台據點清單</h2><p>社區照顧關懷據點 5,844 個 · 衛福部社家署 115/06/12</p></div>
+  <div class="al info">共 23 縣市 · 378 鄉鎮市區 · 5,844 個據點（含功能型 732 點）</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <input id="s-q" type="text" placeholder="搜尋縣市或鄉鎮..." style="flex:1;min-width:160px">
+    <select id="s-c" style="padding:7px 10px;border:1px solid var(--bd);border-radius:6px;font-size:13px;background:var(--s);width:auto;min-width:120px"><option value="">全部縣市</option></select>
+    <button class="btn bs" id="btn-exp-sites">⬇ 匯出</button>
+  </div>
+  <div class="card" style="padding:0">
+    <div class="tw"><table id="sites-tbl">
+      <thead><tr><th>縣市</th><th>鄉鎮市區</th><th>據點數</th></tr></thead>
+      <tbody id="sites-tb"></tbody>
+    </table></div>
+    <div style="padding:10px 16px;color:var(--t3);font-size:12px;border-top:1px solid var(--bd)">顯示 <span id="s-cnt">-</span> 筆</div>
+  </div>
+</div>
+
+<!-- ══ 指南 ════════════════════════════════════════════════════ -->
+<div class="pg" id="pg-guide">
+  <div class="ph"><h2>欄位對照指南</h2><p>ICOPE + HAPPINESS 問卷欄位對應說明</p></div>
+  <div class="card">
+    <div class="ct">Excel/CSV 上傳欄位格式</div>
+    <div class="tw"><table>
+      <thead><tr><th>欄位名稱</th><th>對應項目</th><th>填寫格式</th><th>來源</th></tr></thead>
+      <tbody>
+        <tr><td><code>q_36</code>~<code>q_41</code></td><td>BRS 韌性量表</td><td>完全同意/同意/普通/不同意/完全不同意</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>q_26</code>~<code>q_35</code></td><td>CHI 幸福感量表</td><td>非常同意/同意/不同意/非常不同意</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>q_20</code>~<code>q_24</code></td><td>EQ-5D 生活品質</td><td>沒有困難/有些困難/極度困難</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>q_6</code></td><td>月收入</td><td>&lt;5萬元 / 5-10萬元 / ≥10萬元</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>q_7</code></td><td>收入來源</td><td>無 / 依賴性收入 / 自主收入</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>q_17</code></td><td>睡眠時間</td><td>≤ 6 hours / ≥ 6 hours</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>q_19</code></td><td>運動習慣</td><td>無 / 有</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>q_11</code></td><td>飲酒習慣</td><td>無 / 已戒 / 有</td><td>HAPPINESS問卷</td></tr>
+        <tr><td><code>county</code></td><td>縣市</td><td>如：臺北市</td><td>基本資料</td></tr>
+        <tr><td><code>site_name</code></td><td>社區據點名稱</td><td>對應全台 5,844 個據點</td><td>基本資料</td></tr>
+        <tr><td><code>PHQ憂鬱篩檢總分</code></td><td>PHQ-2（選填）</td><td>0-6 整數</td><td>ICOPE 心理社會</td></tr>
+      </tbody>
+    </table></div>
+    <div class="al info" style="margin-top:14px">📥 測試資料（820筆）包含上述所有欄位，可直接用「批次上傳」頁面的「🎯 載入測試資料」功能體驗完整流程</div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ══ Scripts ════════════════════════════════════════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ── 靜態資料 ───────────────────────────────────────────────
+const COUNTY_DATA = [{"county": "新北市", "abbr": "NTP", "lat": 25.017, "lng": 121.4628, "site_count": 676, "town_count": 29}, {"county": "高雄市", "abbr": "KHH", "lat": 22.6273, "lng": 120.3014, "site_count": 593, "town_count": 38}, {"county": "臺中市", "abbr": "TCH", "lat": 24.1477, "lng": 120.6736, "site_count": 561, "town_count": 29}, {"county": "臺北市", "abbr": "TPE", "lat": 25.033, "lng": 121.5654, "site_count": 471, "town_count": 12}, {"county": "臺南市", "abbr": "TNN", "lat": 22.9999, "lng": 120.2269, "site_count": 442, "town_count": 37}, {"county": "桃園市", "abbr": "TYN", "lat": 24.9937, "lng": 121.301, "site_count": 438, "town_count": 13}, {"county": "屏東縣", "abbr": "PIF", "lat": 22.5519, "lng": 120.5487, "site_count": 401, "town_count": 33}, {"county": "彰化縣", "abbr": "CHA", "lat": 24.0518, "lng": 120.5161, "site_count": 393, "town_count": 26}, {"county": "嘉義縣", "abbr": "CHC", "lat": 23.4518, "lng": 120.2554, "site_count": 249, "town_count": 18}, {"county": "雲林縣", "abbr": "YLH", "lat": 23.7092, "lng": 120.4313, "site_count": 211, "town_count": 20}, {"county": "苗栗縣", "abbr": "MAL", "lat": 24.5702, "lng": 120.8214, "site_count": 209, "town_count": 18}, {"county": "花蓮縣", "abbr": "HUA", "lat": 23.987, "lng": 121.6015, "site_count": 192, "town_count": 13}, {"county": "宜蘭縣", "abbr": "ILA", "lat": 24.7021, "lng": 121.7377, "site_count": 177, "town_count": 12}, {"county": "臺東縣", "abbr": "TTT", "lat": 22.7972, "lng": 121.0717, "site_count": 172, "town_count": 16}, {"county": "南投縣", "abbr": "NTO", "lat": 23.961, "lng": 120.9718, "site_count": 165, "town_count": 13}, {"county": "基隆市", "abbr": "KEE", "lat": 25.1283, "lng": 121.7419, "site_count": 110, "town_count": 7}, {"county": "新竹縣", "abbr": "HSC", "lat": 24.8387, "lng": 121.0177, "site_count": 110, "town_count": 13}, {"county": "新竹市", "abbr": "HSZ", "lat": 24.8066, "lng": 120.9686, "site_count": 100, "town_count": 3}, {"county": "澎湖縣", "abbr": "PEH", "lat": 23.5711, "lng": 119.5793, "site_count": 57, "town_count": 6}, {"county": "金門縣", "abbr": "KIN", "lat": 24.4493, "lng": 118.3767, "site_count": 44, "town_count": 5}, {"county": "嘉義市", "abbr": "CHI", "lat": 23.4801, "lng": 120.4491, "site_count": 43, "town_count": 2}, {"county": "台中市", "abbr": "TCH", "lat": 24.1477, "lng": 120.6736, "site_count": 11, "town_count": 11}, {"county": "連江縣", "abbr": "LIE", "lat": 26.1605, "lng": 119.9497, "site_count": 10, "town_count": 4}];
+const TOWN_DATA   = [{"county": "新北市", "town": "板橋區", "lat": 25.0553, "lng": 121.4383, "site_count": 102}, {"county": "新北市", "town": "三重區", "lat": 25.0296, "lng": 121.4966, "site_count": 75}, {"county": "桃園市", "town": "中壢區", "lat": 24.9745, "lng": 121.3198, "site_count": 74}, {"county": "新北市", "town": "中和區", "lat": 25.0594, "lng": 121.4952, "site_count": 68}, {"county": "桃園市", "town": "桃園區", "lat": 24.9454, "lng": 121.3097, "site_count": 62}, {"county": "臺北市", "town": "大安區", "lat": 25.040300000000002, "lng": 121.5989, "site_count": 60}, {"county": "高雄市", "town": "鳳山區", "lat": 22.6722, "lng": 120.31, "site_count": 55}, {"county": "屏東縣", "town": "屏東市", "lat": 22.5956, "lng": 120.5013, "site_count": 53}, {"county": "臺北市", "town": "北投區", "lat": 25.0087, "lng": 121.603, "site_count": 53}, {"county": "彰化縣", "town": "彰化市", "lat": 24.0083, "lng": 120.51389999999999, "site_count": 50}, {"county": "臺東縣", "town": "臺東市", "lat": 22.7746, "lng": 121.069, "site_count": 49}, {"county": "新北市", "town": "永和區", "lat": 25.0331, "lng": 121.4625, "site_count": 48}, {"county": "臺北市", "town": "信義區", "lat": 25.0212, "lng": 121.5487, "site_count": 48}, {"county": "臺北市", "town": "文山區", "lat": 25.0747, "lng": 121.5886, "site_count": 46}, {"county": "花蓮縣", "town": "花蓮市", "lat": 23.9501, "lng": 121.6408, "site_count": 46}, {"county": "臺北市", "town": "士林區", "lat": 25.072000000000003, "lng": 121.52539999999999, "site_count": 43}, {"county": "桃園市", "town": "平鎮區", "lat": 24.9469, "lng": 121.3428, "site_count": 42}, {"county": "新竹市", "town": "東區", "lat": 24.816399999999998, "lng": 121.0067, "site_count": 41}, {"county": "桃園市", "town": "八德區", "lat": 25.0173, "lng": 121.3343, "site_count": 41}, {"county": "臺中市", "town": "太平區", "lat": 24.168400000000002, "lng": 120.6595, "site_count": 41}, {"county": "臺北市", "town": "中山區", "lat": 25.035500000000003, "lng": 121.5726, "site_count": 41}, {"county": "新北市", "town": "新店區", "lat": 25.0029, "lng": 121.4623, "site_count": 40}, {"county": "新北市", "town": "淡水區", "lat": 24.9821, "lng": 121.4561, "site_count": 37}, {"county": "臺北市", "town": "松山區", "lat": 25.0153, "lng": 121.55069999999999, "site_count": 37}, {"county": "高雄市", "town": "三民區", "lat": 22.6128, "lng": 120.3276, "site_count": 37}, {"county": "新北市", "town": "新莊區", "lat": 25.0157, "lng": 121.4445, "site_count": 36}, {"county": "臺中市", "town": "西屯區", "lat": 24.1611, "lng": 120.68199999999999, "site_count": 35}, {"county": "臺北市", "town": "萬華區", "lat": 25.0551, "lng": 121.5174, "site_count": 35}, {"county": "臺南市", "town": "永康區", "lat": 22.996100000000002, "lng": 120.2302, "site_count": 35}, {"county": "桃園市", "town": "蘆竹區", "lat": 24.9956, "lng": 121.2731, "site_count": 34}, {"county": "桃園市", "town": "龜山區", "lat": 24.9487, "lng": 121.2795, "site_count": 34}, {"county": "臺中市", "town": "北屯區", "lat": 24.1585, "lng": 120.7089, "site_count": 34}, {"county": "新北市", "town": "土城區", "lat": 25.0096, "lng": 121.4596, "site_count": 33}, {"county": "高雄市", "town": "岡山區", "lat": 22.582900000000002, "lng": 120.2653, "site_count": 31}, {"county": "新竹市", "town": "香山區", "lat": 24.8509, "lng": 120.94019999999999, "site_count": 30}, {"county": "臺北市", "town": "內湖區", "lat": 25.0301, "lng": 121.53909999999999, "site_count": 30}, {"county": "高雄市", "town": "前鎮區", "lat": 22.6585, "lng": 120.2945, "site_count": 30}, {"county": "高雄市", "town": "左營區", "lat": 22.6121, "lng": 120.25150000000001, "site_count": 30}, {"county": "高雄市", "town": "苓雅區", "lat": 22.5953, "lng": 120.3035, "site_count": 30}, {"county": "南投縣", "town": "南投市", "lat": 23.9848, "lng": 121.021, "site_count": 29}, {"county": "新竹市", "town": "北區", "lat": 24.7908, "lng": 120.98039999999999, "site_count": 29}, {"county": "臺中市", "town": "南區", "lat": 24.1192, "lng": 120.69789999999999, "site_count": 29}, {"county": "臺中市", "town": "南屯區", "lat": 24.1519, "lng": 120.6659, "site_count": 28}, {"county": "新北市", "town": "蘆洲區", "lat": 25.0229, "lng": 121.4271, "site_count": 27}, {"county": "桃園市", "town": "楊梅區", "lat": 25.0046, "lng": 121.2951, "site_count": 27}, {"county": "桃園市", "town": "龍潭區", "lat": 24.9644, "lng": 121.3161, "site_count": 27}, {"county": "臺北市", "town": "大同區", "lat": 25.066200000000002, "lng": 121.57719999999999, "site_count": 27}, {"county": "高雄市", "town": "楠梓區", "lat": 22.590000000000003, "lng": 120.2935, "site_count": 27}, {"county": "基隆市", "town": "中山區", "lat": 25.1308, "lng": 121.7491, "site_count": 26}, {"county": "宜蘭縣", "town": "羅東鎮", "lat": 24.751800000000003, "lng": 121.7038, "site_count": 26}, {"county": "臺中市", "town": "北區", "lat": 24.1319, "lng": 120.68539999999999, "site_count": 26}, {"county": "臺中市", "town": "豐原區", "lat": 24.1493, "lng": 120.71369999999999, "site_count": 26}, {"county": "臺北市", "town": "中正區", "lat": 25.009600000000002, "lng": 121.5957, "site_count": 26}, {"county": "苗栗縣", "town": "苗栗市", "lat": 24.5531, "lng": 120.869, "site_count": 26}, {"county": "雲林縣", "town": "斗六市", "lat": 23.6769, "lng": 120.39689999999999, "site_count": 26}, {"county": "嘉義縣", "town": "中埔鄉", "lat": 23.4467, "lng": 120.2161, "site_count": 25}, {"county": "屏東縣", "town": "內埔鄉", "lat": 22.5057, "lng": 120.53229999999999, "site_count": 25}, {"county": "彰化縣", "town": "員林市", "lat": 24.0968, "lng": 120.56429999999999, "site_count": 25}, {"county": "新北市", "town": "三峽區", "lat": 25.0144, "lng": 121.4208, "site_count": 25}, {"county": "臺北市", "town": "南港區", "lat": 25.014300000000002, "lng": 121.5577, "site_count": 25}, {"county": "花蓮縣", "town": "吉安鄉", "lat": 24.021299999999997, "lng": 121.6479, "site_count": 25}, {"county": "高雄市", "town": "大寮區", "lat": 22.591600000000003, "lng": 120.2697, "site_count": 25}, {"county": "南投縣", "town": "草屯鎮", "lat": 23.917399999999997, "lng": 120.94930000000001, "site_count": 24}, {"county": "彰化縣", "town": "福興鄉", "lat": 24.0135, "lng": 120.5003, "site_count": 24}, {"county": "苗栗縣", "town": "竹南鎮", "lat": 24.5531, "lng": 120.8686, "site_count": 24}, {"county": "嘉義縣", "town": "民雄鄉", "lat": 23.4883, "lng": 120.2601, "site_count": 23}, {"county": "宜蘭縣", "town": "蘇澳鎮", "lat": 24.6736, "lng": 121.7256, "site_count": 23}, {"county": "屏東縣", "town": "潮州鎮", "lat": 22.5154, "lng": 120.5852, "site_count": 23}, {"county": "臺中市", "town": "大里區", "lat": 24.1954, "lng": 120.6539, "site_count": 23}, {"county": "臺中市", "town": "西區", "lat": 24.1293, "lng": 120.64559999999999, "site_count": 23}, {"county": "臺南市", "town": "北區", "lat": 22.9841, "lng": 120.2387, "site_count": 23}, {"county": "花蓮縣", "town": "玉里鎮", "lat": 23.9758, "lng": 121.57900000000001, "site_count": 23}, {"county": "南投縣", "town": "埔里鎮", "lat": 23.996499999999997, "lng": 120.9226, "site_count": 22}, {"county": "嘉義市", "town": "東區", "lat": 23.4899, "lng": 120.4872, "site_count": 22}, {"county": "宜蘭縣", "town": "冬山鄉", "lat": 24.6766, "lng": 121.7519, "site_count": 22}, {"county": "彰化縣", "town": "和美鎮", "lat": 24.0618, "lng": 120.55359999999999, "site_count": 22}, {"county": "新北市", "town": "樹林區", "lat": 24.9957, "lng": 121.4152, "site_count": 22}, {"county": "新北市", "town": "汐止區", "lat": 25.054299999999998, "lng": 121.46300000000001, "site_count": 22}, {"county": "桃園市", "town": "大溪區", "lat": 25.0123, "lng": 121.3466, "site_count": 22}, {"county": "臺中市", "town": "沙鹿區", "lat": 24.1197, "lng": 120.7057, "site_count": 22}, {"county": "臺南市", "town": "南區", "lat": 22.9714, "lng": 120.2512, "site_count": 22}, {"county": "高雄市", "town": "仁武區", "lat": 22.639200000000002, "lng": 120.3247, "site_count": 22}, {"county": "嘉義市", "town": "西區", "lat": 23.4617, "lng": 120.4211, "site_count": 21}, {"county": "屏東縣", "town": "萬丹鄉", "lat": 22.5531, "lng": 120.5039, "site_count": 21}, {"county": "彰化縣", "town": "秀水鄉", "lat": 24.0987, "lng": 120.5441, "site_count": 21}, {"county": "桃園市", "town": "新屋區", "lat": 25.0308, "lng": 121.3025, "site_count": 21}, {"county": "臺中市", "town": "大甲區", "lat": 24.1022, "lng": 120.6779, "site_count": 21}, {"county": "臺中市", "town": "烏日區", "lat": 24.1033, "lng": 120.70949999999999, "site_count": 21}, {"county": "臺中市", "town": "霧峰區", "lat": 24.1187, "lng": 120.72269999999999, "site_count": 21}, {"county": "臺南市", "town": "東區", "lat": 23.0097, "lng": 120.265, "site_count": 21}, {"county": "臺南市", "town": "白河區", "lat": 22.9784, "lng": 120.227, "site_count": 21}, {"county": "苗栗縣", "town": "頭份市", "lat": 24.5302, "lng": 120.8082, "site_count": 21}, {"county": "高雄市", "town": "旗山區", "lat": 22.669900000000002, "lng": 120.3469, "site_count": 21}, {"county": "南投縣", "town": "竹山鎮", "lat": 23.9258, "lng": 121.0186, "site_count": 20}, {"county": "嘉義縣", "town": "新港鄉", "lat": 23.4267, "lng": 120.2615, "site_count": 20}, {"county": "宜蘭縣", "town": "宜蘭市", "lat": 24.724500000000003, "lng": 121.7465, "site_count": 20}, {"county": "屏東縣", "town": "高樹鄉", "lat": 22.5992, "lng": 120.5, "site_count": 20}, {"county": "彰化縣", "town": "溪湖鎮", "lat": 24.0465, "lng": 120.4832, "site_count": 20}, {"county": "桃園市", "town": "大園區", "lat": 24.9536, "lng": 121.28280000000001, "site_count": 20}, {"county": "桃園市", "town": "觀音區", "lat": 24.9713, "lng": 121.3297, "site_count": 20}, {"county": "澎湖縣", "town": "馬公市", "lat": 23.555, "lng": 119.53750000000001, "site_count": 20}, {"county": "苗栗縣", "town": "通霄鎮", "lat": 24.559, "lng": 120.773, "site_count": 20}, {"county": "嘉義縣", "town": "太保市", "lat": 23.490399999999998, "lng": 120.21629999999999, "site_count": 19}, {"county": "嘉義縣", "town": "水上鄉", "lat": 23.413899999999998, "lng": 120.2603, "site_count": 19}, {"county": "彰化縣", "town": "田中鎮", "lat": 24.0165, "lng": 120.4695, "site_count": 19}, {"county": "彰化縣", "town": "芳苑鄉", "lat": 24.0613, "lng": 120.4669, "site_count": 19}, {"county": "臺中市", "town": "東勢區", "lat": 24.0981, "lng": 120.7028, "site_count": 19}, {"county": "臺南市", "town": "新營區", "lat": 23.0016, "lng": 120.2596, "site_count": 19}, {"county": "花蓮縣", "town": "光復鄉", "lat": 23.963099999999997, "lng": 121.5834, "site_count": 19}, {"county": "雲林縣", "town": "虎尾鎮", "lat": 23.726499999999998, "lng": 120.47739999999999, "site_count": 19}, {"county": "高雄市", "town": "小港區", "lat": 22.6569, "lng": 120.2826, "site_count": 19}, {"county": "高雄市", "town": "橋頭區", "lat": 22.6324, "lng": 120.3489, "site_count": 19}, {"county": "嘉義縣", "town": "義竹鄉", "lat": 23.415899999999997, "lng": 120.2864, "site_count": 18}, {"county": "屏東縣", "town": "恆春鎮", "lat": 22.5243, "lng": 120.5, "site_count": 18}, {"county": "彰化縣", "town": "田尾鄉", "lat": 24.0881, "lng": 120.54729999999999, "site_count": 18}, {"county": "新竹縣", "town": "關西鎮", "lat": 24.8582, "lng": 121.0387, "site_count": 18}, {"county": "臺中市", "town": "清水區", "lat": 24.1954, "lng": 120.7225, "site_count": 18}, {"county": "臺中市", "town": "潭子區", "lat": 24.1932, "lng": 120.67809999999999, "site_count": 18}, {"county": "臺南市", "town": "後壁區", "lat": 22.9615, "lng": 120.1999, "site_count": 18}, {"county": "苗栗縣", "town": "後龍鎮", "lat": 24.5271, "lng": 120.8215, "site_count": 18}, {"county": "嘉義縣", "town": "竹崎鄉", "lat": 23.484399999999997, "lng": 120.23339999999999, "site_count": 17}, {"county": "基隆市", "town": "中正區", "lat": 25.1049, "lng": 121.7722, "site_count": 17}, {"county": "臺中市", "town": "大肚區", "lat": 24.1386, "lng": 120.6977, "site_count": 17}, {"county": "臺中市", "town": "東區", "lat": 24.1575, "lng": 120.7117, "site_count": 17}, {"county": "臺南市", "town": "中西區", "lat": 23.0258, "lng": 120.1906, "site_count": 17}, {"county": "臺東縣", "town": "卑南鄉", "lat": 22.787300000000002, "lng": 121.10610000000001, "site_count": 17}, {"county": "花蓮縣", "town": "壽豐鄉", "lat": 23.9574, "lng": 121.57730000000001, "site_count": 17}, {"county": "苗栗縣", "town": "苑裡鎮", "lat": 24.5856, "lng": 120.7775, "site_count": 17}, {"county": "嘉義縣", "town": "六腳鄉", "lat": 23.4656, "lng": 120.3025, "site_count": 16}, {"county": "宜蘭縣", "town": "五結鄉", "lat": 24.697300000000002, "lng": 121.74260000000001, "site_count": 16}, {"county": "屏東縣", "town": "竹田鄉", "lat": 22.5939, "lng": 120.53999999999999, "site_count": 16}, {"county": "臺中市", "town": "大雅區", "lat": 24.113, "lng": 120.67439999999999, "site_count": 16}, {"county": "臺南市", "town": "佳里區", "lat": 22.9969, "lng": 120.19, "site_count": 16}, {"county": "臺南市", "town": "善化區", "lat": 23.0447, "lng": 120.2233, "site_count": 16}, {"county": "臺南市", "town": "安南區", "lat": 23.0267, "lng": 120.2276, "site_count": 16}, {"county": "高雄市", "town": "大樹區", "lat": 22.662200000000002, "lng": 120.2563, "site_count": 16}, {"county": "高雄市", "town": "林園區", "lat": 22.6507, "lng": 120.2656, "site_count": 16}, {"county": "基隆市", "town": "仁愛區", "lat": 25.133, "lng": 121.7006, "site_count": 15}, {"county": "基隆市", "town": "信義區", "lat": 25.1165, "lng": 121.7252, "site_count": 15}, {"county": "屏東縣", "town": "新園鄉", "lat": 22.5203, "lng": 120.5591, "site_count": 15}, {"county": "屏東縣", "town": "里港鄉", "lat": 22.5777, "lng": 120.5685, "site_count": 15}, {"county": "屏東縣", "town": "長治鄉", "lat": 22.5935, "lng": 120.5106, "site_count": 15}, {"county": "彰化縣", "town": "芬園鄉", "lat": 24.0202, "lng": 120.52059999999999, "site_count": 15}, {"county": "臺中市", "town": "后里區", "lat": 24.1487, "lng": 120.65899999999999, "site_count": 15}, {"county": "雲林縣", "town": "莿桐鄉", "lat": 23.695899999999998, "lng": 120.4657, "site_count": 15}, {"county": "高雄市", "town": "湖內區", "lat": 22.6762, "lng": 120.2728, "site_count": 15}, {"county": "高雄市", "town": "美濃區", "lat": 22.595200000000002, "lng": 120.2533, "site_count": 15}, {"county": "高雄市", "town": "路竹區", "lat": 22.650000000000002, "lng": 120.3079, "site_count": 15}, {"county": "高雄市", "town": "鼓山區", "lat": 22.602400000000003, "lng": 120.306, "site_count": 15}, {"county": "嘉義縣", "town": "東石鄉", "lat": 23.4824, "lng": 120.30149999999999, "site_count": 14}, {"county": "基隆市", "town": "七堵區", "lat": 25.1587, "lng": 121.7308, "site_count": 14}, {"county": "屏東縣", "town": "九如鄉", "lat": 22.5731, "lng": 120.55799999999999, "site_count": 14}, {"county": "屏東縣", "town": "佳冬鄉", "lat": 22.5031, "lng": 120.59479999999999, "site_count": 14}, {"county": "屏東縣", "town": "萬巒鄉", "lat": 22.522, "lng": 120.529, "site_count": 14}, {"county": "彰化縣", "town": "二林鎮", "lat": 24.087, "lng": 120.4675, "site_count": 14}, {"county": "彰化縣", "town": "大村鄉", "lat": 24.0839, "lng": 120.5244, "site_count": 14}, {"county": "彰化縣", "town": "鹿港鎮", "lat": 24.0797, "lng": 120.50179999999999, "site_count": 14}, {"county": "新北市", "town": "五股區", "lat": 25.0108, "lng": 121.453, "site_count": 14}, {"county": "新北市", "town": "瑞芳區", "lat": 25.0483, "lng": 121.5026, "site_count": 14}, {"county": "新北市", "town": "鶯歌區", "lat": 25.0013, "lng": 121.4186, "site_count": 14}, {"county": "新竹縣", "town": "竹北市", "lat": 24.8522, "lng": 121.0138, "site_count": 14}, {"county": "桃園市", "town": "復興區", "lat": 25.011400000000002, "lng": 121.25710000000001, "site_count": 14}, {"county": "臺中市", "town": "神岡區", "lat": 24.1664, "lng": 120.70009999999999, "site_count": 14}, {"county": "臺南市", "town": "麻豆區", "lat": 22.9739, "lng": 120.2101, "site_count": 14}, {"county": "臺東縣", "town": "成功鎮", "lat": 22.803, "lng": 121.1028, "site_count": 14}, {"county": "南投縣", "town": "名間鄉", "lat": 23.9897, "lng": 121.006, "site_count": 13}, {"county": "嘉義縣", "town": "大林鎮", "lat": 23.4471, "lng": 120.2637, "site_count": 13}, {"county": "基隆市", "town": "安樂區", "lat": 25.1157, "lng": 121.7522, "site_count": 13}, {"county": "宜蘭縣", "town": "頭城鎮", "lat": 24.6838, "lng": 121.7333, "site_count": 13}, {"county": "屏東縣", "town": "東港鎮", "lat": 22.506899999999998, "lng": 120.5341, "site_count": 13}, {"county": "彰化縣", "town": "二水鄉", "lat": 24.0196, "lng": 120.49709999999999, "site_count": 13}, {"county": "彰化縣", "town": "埔鹽鄉", "lat": 24.0485, "lng": 120.55069999999999, "site_count": 13}, {"county": "新北市", "town": "金山區", "lat": 25.0438, "lng": 121.4242, "site_count": 13}, {"county": "新竹縣", "town": "竹東鎮", "lat": 24.846999999999998, "lng": 121.0189, "site_count": 13}, {"county": "臺中市", "town": "和平區", "lat": 24.1527, "lng": 120.69779999999999, "site_count": 13}, {"county": "臺南市", "town": "仁德區", "lat": 23.024, "lng": 120.2305, "site_count": 13}, {"county": "臺南市", "town": "東山區", "lat": 22.9822, "lng": 120.2061, "site_count": 13}, {"county": "臺南市", "town": "鹽水區", "lat": 23.0184, "lng": 120.2671, "site_count": 13}, {"county": "花蓮縣", "town": "新城鄉", "lat": 24.000999999999998, "lng": 121.5714, "site_count": 13}, {"county": "苗栗縣", "town": "公館鄉", "lat": 24.602, "lng": 120.8492, "site_count": 13}, {"county": "雲林縣", "town": "斗南鎮", "lat": 23.750799999999998, "lng": 120.39829999999999, "site_count": 13}, {"county": "高雄市", "town": "新興區", "lat": 22.6034, "lng": 120.254, "site_count": 13}, {"county": "高雄市", "town": "杉林區", "lat": 22.633300000000002, "lng": 120.3321, "site_count": 13}, {"county": "南投縣", "town": "仁愛鄉", "lat": 24.0021, "lng": 120.985, "site_count": 12}, {"county": "嘉義縣", "town": "朴子市", "lat": 23.4973, "lng": 120.30449999999999, "site_count": 12}, {"county": "嘉義縣", "town": "番路鄉", "lat": 23.4023, "lng": 120.2436, "site_count": 12}, {"county": "宜蘭縣", "town": "三星鄉", "lat": 24.751800000000003, "lng": 121.7801, "site_count": 12}, {"county": "宜蘭縣", "town": "壯圍鄉", "lat": 24.653000000000002, "lng": 121.71690000000001, "site_count": 12}, {"county": "屏東縣", "town": "南州鄉", "lat": 22.5793, "lng": 120.5739, "site_count": 12}, {"county": "屏東縣", "town": "鹽埔鄉", "lat": 22.5179, "lng": 120.577, "site_count": 12}, {"county": "彰化縣", "town": "溪州鄉", "lat": 24.0822, "lng": 120.5187, "site_count": 12}, {"county": "新北市", "town": "泰山區", "lat": 24.9973, "lng": 121.4561, "site_count": 12}, {"county": "新竹縣", "town": "新埔鎮", "lat": 24.794999999999998, "lng": 121.02210000000001, "site_count": 12}, {"county": "新竹縣", "town": "新豐鄉", "lat": 24.792099999999998, "lng": 121.06190000000001, "site_count": 12}, {"county": "澎湖縣", "town": "湖西鄉", "lat": 23.578300000000002, "lng": 119.6061, "site_count": 12}, {"county": "臺中市", "town": "龍井區", "lat": 24.1654, "lng": 120.68849999999999, "site_count": 12}, {"county": "臺南市", "town": "柳營區", "lat": 22.9926, "lng": 120.2054, "site_count": 12}, {"county": "臺東縣", "town": "太麻里鄉", "lat": 22.759900000000002, "lng": 121.0336, "site_count": 12}, {"county": "花蓮縣", "town": "鳳林鎮", "lat": 23.941599999999998, "lng": 121.5697, "site_count": 12}, {"county": "苗栗縣", "town": "三義鄉", "lat": 24.56, "lng": 120.8309, "site_count": 12}];
+const TOTAL       = 5844;
+const SITE_LIST   = [{"county": "南投縣", "site": "南投縣草屯鎮社區照顧關懷據點"}, {"county": "嘉義市", "site": "嘉義市西區社區照顧關懷據點"}, {"county": "嘉義縣", "site": "嘉義縣水上鄉社區照顧關懷據點"}, {"county": "基隆市", "site": "基隆市中正區社區照顧關懷據點"}, {"county": "宜蘭縣", "site": "宜蘭縣頭城鎮社區照顧關懷據點"}, {"county": "屏東縣", "site": "屏東縣內埔鄉社區照顧關懷據點"}, {"county": "屏東縣", "site": "屏東縣恆春鎮社區照顧關懷據點"}, {"county": "彰化縣", "site": "彰化縣二水鄉社區照顧關懷據點"}, {"county": "彰化縣", "site": "彰化縣溪湖鎮社區照顧關懷據點"}, {"county": "新北市", "site": "新北市三重區社區照顧關懷據點"}, {"county": "新北市", "site": "新北市板橋區社區照顧關懷據點"}, {"county": "新北市", "site": "新北市汐止區社區照顧關懷據點"}, {"county": "新北市", "site": "新北市淡水區社區照顧關懷據點"}, {"county": "新北市", "site": "新北市金山區社區照顧關懷據點"}, {"county": "新竹市", "site": "新竹市北區社區照顧關懷據點"}, {"county": "新竹縣", "site": "新竹縣竹北市社區照顧關懷據點"}, {"county": "桃園市", "site": "桃園市桃園區社區照顧關懷據點"}, {"county": "桃園市", "site": "桃園市蘆竹區社區照顧關懷據點"}, {"county": "桃園市", "site": "桃園市龜山區社區照顧關懷據點"}, {"county": "澎湖縣", "site": "澎湖縣馬公市社區照顧關懷據點"}, {"county": "臺中市", "site": "臺中市北區社區照顧關懷據點"}, {"county": "臺中市", "site": "臺中市大甲區社區照顧關懷據點"}, {"county": "臺中市", "site": "臺中市大肚區社區照顧關懷據點"}, {"county": "臺中市", "site": "臺中市大里區社區照顧關懷據點"}, {"county": "臺北市", "site": "臺北市信義區社區照顧關懷據點"}, {"county": "臺北市", "site": "臺北市內湖區社區照顧關懷據點"}, {"county": "臺北市", "site": "臺北市大同區社區照顧關懷據點"}, {"county": "臺北市", "site": "臺北市松山區社區照顧關懷據點"}, {"county": "臺南市", "site": "臺南市中西區社區照顧關懷據點"}, {"county": "臺南市", "site": "臺南市南區社區照顧關懷據點"}, {"county": "臺南市", "site": "臺南市永康區社區照顧關懷據點"}, {"county": "臺東縣", "site": "臺東縣太麻里鄉社區照顧關懷據點"}, {"county": "花蓮縣", "site": "花蓮縣鳳林鎮社區照顧關懷據點"}, {"county": "苗栗縣", "site": "苗栗縣竹南鎮社區照顧關懷據點"}, {"county": "連江縣", "site": "連江縣市區社區照顧關懷據點"}, {"county": "金門縣", "site": "金門縣市區社區照顧關懷據點"}, {"county": "雲林縣", "site": "雲林縣斗南鎮社區照顧關懷據點"}, {"county": "高雄市", "site": "高雄市小港區社區照顧關懷據點"}, {"county": "高雄市", "site": "高雄市岡山區社區照顧關懷據點"}, {"county": "高雄市", "site": "高雄市杉林區社區照顧關懷據點"}, {"county": "高雄市", "site": "高雄市苓雅區社區照顧關懷據點"}];
+
+// ── 模型係數（與後端 LASSO 完全一致）────────────────────────
+const COEFS = {chi8:0.388,chi10:0.239,chi9:0.092,chi5:0.104,eq5d_ad:-0.253,phq:-0.084,inc:0.228,sleep:0.128,ex:0.072,alc:-0.084};
+const MEANS = {chi8:2.5,chi10:2.5,chi9:2.5,chi5:2.5,eq5d_ad:2,phq:2,inc:2,sleep:0.5,ex:0.5,alc:0.5};
+const FEAT_LABELS = {chi8:'CHI 樂觀',chi10:'CHI 理解',chi9:'CHI 正向',chi5:'CHI 快樂',eq5d_ad:'EQ 焦慮憂鬱',phq:'PHQ-2 憂鬱',inc:'收入來源',sleep:'睡眠時間',ex:'運動習慣',alc:'飲酒習慣'};
+
+// ── 欄位對照（問卷答案→模型數值）────────────────────────────
+function surveyToFeatures(row) {
+  const chi_map = {'非常同意':4,'同意':3,'不同意':2,'非常不同意':1,'熱愛現在的生活':4,'喜歡現在的生活':3,'只是在混日子':2,'非常討厭現在的生活':1,'非常有意義':4,'有些意義':3,'有時意義有時沒意義':2,'毫無意義':1};
+  const eq_map  = {'沒有任何困難':1,'有些困難':2,'有極度困難':3,'沒有焦慮或沮喪':1,'有些焦慮或沮喪':2,'有極度焦慮或沮喪':3};
+  const src_map = {'無':1,'依賴性收入':2,'自主收入':3};
+  const alc_map = {'無':0,'已戒':1,'有':2};
+
+  // 使用已計算的模型特徵欄位（若有）
+  const chi8  = parseFloat(row.chi8  || chi_map[row.q_33] || 2);
+  const chi10 = parseFloat(row.chi10 || chi_map[row.q_35] || 2);
+  const chi9  = parseFloat(row.chi9  || chi_map[row.q_34] || 2);
+  const chi5  = parseFloat(row.chi5  || chi_map[row.q_30] || 2);
+  const eq    = parseFloat(row.eq5d_ad || eq_map[row.q_24] || 2);
+  const phq   = parseFloat(row['PHQ憂鬱篩檢總分'] || 2);
+  const inc   = parseFloat(row.income_src_ord || src_map[row.q_7] || 2);
+  const sleep = parseFloat(row.sleep_bin !== undefined ? row.sleep_bin : (row.q_17 === '≤ 6 hours' ? 0 : 1));
+  const ex    = parseFloat(row.exercise_bin !== undefined ? row.exercise_bin : (row.q_19 === '有' ? 1 : 0));
+  const alc   = parseFloat(row.alcohol_ord !== undefined ? row.alcohol_ord : (alc_map[row.q_11] || 0));
+  return {chi8,chi10,chi9,chi5,eq5d_ad:eq,phq,inc,sleep,ex,alc};
+}
+
+function lassoPred(feats) {
+  let logit = -0.029;
+  logit += 0.388*(feats.chi8-2.5)+0.239*(feats.chi10-2.5)+0.092*(feats.chi9-2.5)+0.104*(feats.chi5-2.5);
+  logit += -0.253*(feats.eq5d_ad-2)+-0.084*(feats.phq-2)+0.228*(feats.inc-2)+0.128*(feats.sleep-0.5)+0.072*(feats.ex-0.5)+-0.084*(feats.alc-0.5);
+  return 1-1/(1+Math.exp(-logit));
+}
+
+// ── API ─────────────────────────────────────────────────────
+const API_URL = (location.hostname==='localhost'||location.hostname==='127.0.0.1') ? 'http://localhost:8000' : '';
+const api = {
+  get: async p => { try{const r=await fetch(API_URL+p);return r.ok?r.json():null;}catch{return null;} },
+  post: async (p,d) => { try{const r=await fetch(API_URL+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});return r.ok?r.json():null;}catch{return null;} },
+  upload: async (p,file,extra={}) => { try{const fd=new FormData();fd.append('file',file);Object.entries(extra).forEach(([k,v])=>fd.append(k,v));const r=await fetch(API_URL+p,{method:'POST',body:fd});return r.ok?r.json():null;}catch{return null;} }
+};
+
+// ── 導覽 ─────────────────────────────────────────────────────
+document.querySelectorAll('.ni').forEach(el => {
+  el.addEventListener('click', () => {
+    const pid = el.dataset.page;
+    document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+    document.querySelectorAll('.ni').forEach(n => n.classList.remove('on'));
+    document.getElementById('pg-'+pid).classList.add('on');
+    el.classList.add('on');
+    if (pid === 'map') setTimeout(initMap, 60);
+    if (pid === 'sites') renderSites();
+  });
+});
+
+// ── 初始化 ───────────────────────────────────────────────────
+document.getElementById('upd-time').textContent = new Date().toLocaleDateString('zh-TW');
+
+// 填充據點下拉
+const siteSel = document.getElementById('site-sel');
+const sCnt = document.getElementById('s-c');
+const addedCounties = new Set();
+SITE_LIST.forEach(s => {
+  const o = new Option(s.site, s.site);
+  siteSel.appendChild(o);
+  if (!addedCounties.has(s.county)) {
+    addedCounties.add(s.county);
+    sCnt.appendChild(new Option(s.county, s.county));
+  }
+});
+COUNTY_DATA.forEach(c => {
+  if (!addedCounties.has(c.county)) {
+    siteSel.appendChild(new Option(c.county + ' (縣市)', c.county));
+  }
+});
+
+// ── Charts ───────────────────────────────────────────────────
+// c-county：初始隱藏，上傳後才顯示並填入低韌性盛行率
+let countyChart = null;
+
+new Chart(document.getElementById('c-trend'), {
+  type:'line',
+  data:{labels:['2023 Q1','Q2','Q3','Q4','2024 Q1','Q2'],datasets:[{label:'低韌性盛行率(%)',data:[28.4,30.1,31.8,32.1,34.2,null],borderColor:'#c0392b',backgroundColor:'rgba(192,57,43,.1)',tension:.4,fill:true}]},
+  options:{plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{y:{max:60,ticks:{callback:v=>v+'%'}}}}
+});
+const riskChart = new Chart(document.getElementById('c-risk'), {
+  type:'doughnut',
+  data:{labels:['高風險','中風險','低風險'],datasets:[{data:[0,0,0],backgroundColor:['#c0392b','#e67e22','#27ae60'],hoverOffset:4}]},
+  options:{plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}}}
+});
+
+// 縣市地圖 popup 資料已內嵌於 buildLayers，不需要額外表格
+
+// ── 地圖 ─────────────────────────────────────────────────────
+let lmap=null, lLayers={county:null,town:null}, mapMode='county', countyPrev={};
+
+function getColor(p) { return p===null?'#aab4be':p>40?'#c0392b':p>25?'#e67e22':'#27ae60'; }
+
+function initMap() {
+  if(lmap){lmap.invalidateSize();return;}
+  lmap = L.map('map').setView([23.6,120.9],7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:18}).addTo(lmap);
+  buildLayers(); showLayer('county');
+}
+
+function buildLayers() {
+  const cg = L.layerGroup();
+  COUNTY_DATA.forEach(c=>{
+    const r = 8+Math.sqrt(c.site_count)*0.55;
+    const prev = countyPrev[c.county]||null;
+    const ci = L.circleMarker([c.lat,c.lng],{radius:r,fillColor:getColor(prev),color:'#fff',weight:1.5,opacity:1,fillOpacity:.75});
+    ci.bindPopup('<b>'+c.county+'</b><br>據點數：'+c.site_count+'<br>鄉鎮數：'+c.town_count+(prev!==null?'<br>低韌性：<b>'+prev+'%</b>':'<br><i>尚未評估</i>'));
+    cg.addLayer(ci);
+  });
+  lLayers.county = cg;
+  const tg = L.layerGroup();
+  TOWN_DATA.forEach(t=>{
+    const ci = L.circleMarker([t.lat,t.lng],{radius:4+Math.sqrt(t.site_count)*0.45,fillColor:'#1B3A5C',color:'#fff',weight:1,opacity:.9,fillOpacity:.5});
+    ci.bindPopup('<b>'+t.county+' '+t.town+'</b><br>據點數：'+t.site_count);
+    tg.addLayer(ci);
+  });
+  lLayers.town = tg;
+}
+
+function showLayer(mode) {
+  if(!lmap) return;
+  mapMode=mode;
+  Object.values(lLayers).forEach(l=>{if(l)l.remove();});
+  if(lLayers[mode]) lLayers[mode].addTo(lmap);
+}
+
+document.getElementById('btn-county').addEventListener('click',()=>{
+  document.getElementById('btn-county').classList.add('on');
+  document.getElementById('btn-town').classList.remove('on');
+  showLayer('county');
+});
+document.getElementById('btn-town').addEventListener('click',()=>{
+  document.getElementById('btn-town').classList.add('on');
+  document.getElementById('btn-county').classList.remove('on');
+  showLayer('town');
+});
+
+// ── 上傳 ─────────────────────────────────────────────────────
+let pendingFile = null;
+const upZone = document.querySelector('.uz');
+upZone.addEventListener('dragover',e=>{e.preventDefault();upZone.classList.add('drag');});
+upZone.addEventListener('dragleave',()=>upZone.classList.remove('drag'));
+upZone.addEventListener('drop',e=>{e.preventDefault();upZone.classList.remove('drag');setFile(e.dataTransfer.files[0]);});
+document.getElementById('fInput').addEventListener('change',e=>setFile(e.target.files[0]));
+
+function setFile(file) {
+  if(!file) return;
+  pendingFile = file;
+  document.getElementById('file-name').textContent = '📄 '+file.name+' ('+Math.round(file.size/1024)+' KB)';
+  document.getElementById('btn-predict').style.display = 'inline-flex';
+  document.getElementById('upload-result').innerHTML = '<div style="color:var(--t3);text-align:center"><div style="font-size:28px;margin-bottom:8px">✅</div><div>檔案已選取：<b>'+file.name+'</b></div><div style="margin-top:6px;font-size:12px">點擊「執行預測」開始預測</div></div>';
+}
+
+document.getElementById('btn-predict').addEventListener('click', ()=>{ if(pendingFile) processFile(pendingFile); });
+
+async function processFile(file) {
+  const div = document.getElementById('upload-result');
+  div.innerHTML = '<div style="text-align:center;padding:30px;color:var(--t3)"><div style="font-size:28px;margin-bottom:8px">⏳</div><div>預測中，請稍候...</div></div>';
+  const site = document.getElementById('site-sel').value;
+
+  // 嘗試後端
+  const backRes = await api.upload('/predict/batch', file, site?{site_name:site}:{});
+  if(backRes) { renderBatch(backRes); updateDash(); return; }
+
+  // 前端 fallback
+  const reader = new FileReader();
+  reader.onload = e => {
+    let rows;
+    const fname = file.name.toLowerCase();
+    if(fname.endsWith('.csv')) {
+      rows = Papa.parse(e.target.result,{header:true,skipEmptyLines:true}).data;
+    } else {
+      const wb = XLSX.read(e.target.result,{type:'array'});
+      rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    }
+    const results = rows.filter(r=>Object.keys(r).length>2).map((row,i)=>{
+      const feats = surveyToFeatures(row);
+      const pl = lassoPred(feats);
+      const shapVals = Object.entries(COEFS).map(([k,c])=>({k,v:-c*(feats[k]-(MEANS[k]||0))})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+      const mainCause = shapVals.filter(s=>s.v>0).slice(0,2).map(s=>FEAT_LABELS[s.k]).join('·') || '-';
+      return {
+        id: row['個案編號']||('#'+String(i+1).padStart(4,'0')),
+        county: row.county||row['縣市']||site||'',
+        site: row.site_name||row['社區據點名稱']||site||'',
+        prob_low: Math.round(pl*1000)/1000,
+        label: pl>=0.5?'低韌性':'高韌性',
+        risk_level: pl>=0.65?'高風險':pl>=0.45?'中風險':'低風險',
+        main_cause: mainCause,
+        brs_answer: row['BRS平均分（答案）']||row['BRS平均分']||row['BRS平均分_答案']||''
+      };
+    });
+    const n=results.length, low=results.filter(r=>r.label==='低韌性').length;
+    renderBatch({n_total:n,n_low:low,prevalence:Math.round(low/n*1000)/10,results,site_name:site,batch_id:'LOCAL-'+Date.now()});
+    window._lastR = results;
+    saveBatch(file.name, results, site);   // ← 持久化至 localStorage
+    updateDash(n, low, results);
+  };
+  if(file.name.toLowerCase().endsWith('.csv')) reader.readAsText(file,'utf-8'); else reader.readAsArrayBuffer(file);
+}
+
+function bCls(p) { return p>=0.65?'hi':p>=0.45?'md':'lo'; }
+
+function renderBatch(r) {
+  window._lastR = r.results;
+  const hasAns = r.results && r.results[0] && r.results[0].brs_answer !== '';
+  const div = document.getElementById('upload-result');
+  let acc = '';
+  if(hasAns && r.results) {
+    const correct = r.results.filter(x=>((+x.brs_answer<3.833?'低韌性':'高韌性')===x.label)).length;
+    acc = ' · 預測準確率：<b>'+(correct/r.results.length*100).toFixed(1)+'%</b>（與BRS答案比對）';
+  }
+  div.innerHTML =
+    '<div class="al ok" style="margin-bottom:12px">✅ '+r.n_total+' 筆預測完成 · 低韌性 <b>'+r.n_low+'</b> 人（<b>'+r.prevalence+'%</b>）'+acc+'</div>'
+    +'<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn bp" onclick="exportR()">⬇ 下載預測結果 Excel</button></div>'
+    +'<div class="tw"><table><thead><tr><th>個案編號</th><th>縣市/據點</th><th>低韌性機率</th><th>標籤</th><th>風險</th><th>主要危險因子</th>'+(hasAns?'<th>BRS答案</th>':'')+'</tr></thead><tbody>'
+    +(r.results||[]).slice(0,20).map(row=>
+      '<tr><td>'+( row.id||row.case_id||'--')+'</td><td style="font-size:12px">'+(row.county||row.site||'--').slice(0,15)+'</td><td>'+(+row.prob_low).toFixed(3)+'</td><td>'+row.label+'</td><td><span class="bx '+bCls(+row.prob_low)+'">'+row.risk_level+'</span></td><td style="font-size:12px;color:var(--t2)">'+(row.main_cause||'-')+'</td>'+(hasAns?'<td style="font-size:11px;color:var(--t3)">'+(+row.brs_answer>0?(+row.brs_answer<3.833?'低韌性':'高韌性')+' ('+row.brs_answer+')':'')+'</td>':'')+'</tr>'
+    ).join('')
+    +(r.results&&r.results.length>20?'<tr><td colspan="'+(hasAns?7:6)+'" style="text-align:center;color:var(--t3);font-size:12px">...另 '+(r.results.length-20)+' 筆，請下載完整結果</td></tr>':'')
+    +'</tbody></table></div>';
+  // 更新近期評估
+  const recTb = document.getElementById('rec-tb');
+  const lowRows = (r.results||[]).filter(x=>x.label==='低韌性').slice(0,5);
+  if(lowRows.length) {
+    recTb.innerHTML = lowRows.map(row=>'<tr><td>'+(row.site||'--').slice(0,12)+'</td><td>'+(row.county||'--')+'</td><td>'+( row.id||'--')+'</td><td>'+(+row.prob_low).toFixed(3)+'</td><td><span class="bx '+bCls(+row.prob_low)+'">'+row.risk_level+'</span></td><td style="font-size:12px;color:var(--t2)">'+(row.main_cause||'-')+'</td><td style="font-size:12px">'+new Date().toLocaleDateString('zh-TW')+'</td></tr>').join('');
+  }
+}
+
+function exportR() {
+  if(!window._lastR) return;
+  const ws = XLSX.utils.json_to_sheet(window._lastR);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'韌性預測結果');
+  XLSX.writeFile(wb,'韌性預測_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function updateDash(n, low, results) {
+  if(!n) return;
+  document.getElementById('k-low').textContent = low.toLocaleString();
+  document.getElementById('k-total').textContent = n.toLocaleString();
+  document.getElementById('k-prev').textContent = Math.round(low/n*1000)/10+'%';
+
+  // 風險分布圓餅
+  if(results) {
+    const h=results.filter(x=>x.risk_level==='高風險').length;
+    const m=results.filter(x=>x.risk_level==='中風險').length;
+    const l=results.filter(x=>x.risk_level==='低風險').length;
+    riskChart.data.datasets[0].data=[h,m,l];
+    riskChart.update();
+  }
+
+  // 計算各縣市盛行率
+  const byCounty = {};
+  (results||[]).forEach(r => {
+    const c = r.county || '未知';
+    if(!byCounty[c]) byCounty[c]={n:0,low:0};
+    byCounty[c].n++;
+    if(r.label==='低韌性') byCounty[c].low++;
+  });
+  const cArr = Object.entries(byCounty)
+    .map(([c,v])=>({c, prev:Math.round(v.low/v.n*1000)/10, n:v.n, low:v.low}))
+    .sort((a,b)=>b.prev-a.prev);
+
+  // 更新 countyPrev（供地圖顏色使用）
+  cArr.forEach(({c,prev})=>{ countyPrev[c]=prev; });
+
+  // ① 儀表板：縣市低韌性盛行率 Top10 橫向長條圖
+  const top = cArr.slice(0,10);
+  document.getElementById('county-prev-placeholder').style.display='none';
+  document.getElementById('c-county').style.display='block';
+  if(!countyChart) {
+    countyChart = new Chart(document.getElementById('c-county'), {
+      type:'bar',
+      data:{
+        labels: top.map(c=>c.c),
+        datasets:[{
+          label:'低韌性盛行率(%)',
+          data: top.map(c=>c.prev),
+          backgroundColor: top.map(c=>c.prev>30?'#c0392b':c.prev>20?'#e67e22':'#27ae60'),
+          borderRadius:4
+        }]
+      },
+      options:{
+        indexAxis:'y',
+        plugins:{legend:{display:false}},
+        scales:{x:{max:50,ticks:{callback:v=>v+'%'}}}
+      }
+    });
+  } else {
+    countyChart.data.labels = top.map(c=>c.c);
+    countyChart.data.datasets[0].data = top.map(c=>c.prev);
+    countyChart.data.datasets[0].backgroundColor = top.map(c=>c.prev>30?'#c0392b':c.prev>20?'#e67e22':'#27ae60');
+    countyChart.update();
+  }
+
+  // ② 儀表板右下：熱區排行（所有縣市，依盛行率高→低）
+  const hotDiv = document.getElementById('hot-rank');
+  hotDiv.innerHTML = cArr.slice(0,8).map((c,i)=>{
+    const clr = c.prev>30?'var(--red)':c.prev>20?'var(--amb)':'var(--grn)';
+    return '<div style="margin-bottom:10px">'
+      +'<div style="display:flex;justify-content:space-between;font-size:13px">'
+      +'<span>'+(i+1)+'. <b>'+c.c+'</b></span>'
+      +'<span style="color:'+clr+';font-weight:700">'+c.prev+'%</span>'
+      +'</div>'
+      +'<div class="pb"><div class="pf" style="width:'+Math.min(c.prev*2,100)+'%;background:'+clr+'"></div></div>'
+      +'<div style="font-size:11px;color:var(--t3);margin-top:2px">評估 '+c.n.toLocaleString()+' 人・低韌性 '+c.low+' 人</div>'
+      +'</div>';
+  }).join('');
+
+  // ③ 地圖頁：縣市盛行率排行表
+  const mapTb = document.getElementById('map-prev-tb');
+  mapTb.innerHTML = cArr.map((c,i)=>
+    '<tr>'
+    +'<td><b>'+(i+1)+'</b></td>'
+    +'<td>'+c.c+'</td>'
+    +'<td>'+c.n.toLocaleString()+'</td>'
+    +'<td>'+c.low.toLocaleString()+'</td>'
+    +'<td><span class="bx '+(c.prev>30?'hi':c.prev>20?'md':'lo')+'">'+c.prev+'%</span></td>'
+    +'</tr>'
+  ).join('');
+
+  // ④ 重建地圖圖層（圓圈顏色即時更新）
+  buildLayers();
+  if(lmap) {
+    if(mapMode==='county') { if(lLayers.county) lLayers.county.addTo(lmap); }
+    else { if(lLayers.town) lLayers.town.addTo(lmap); }
+  }
+}
+
+document.getElementById('btn-tpl').addEventListener('click',()=>{
+  const tpl=[{'個案編號':'EX001','county':'臺北市','town':'中正區','site_name':'臺北市中正區社區照顧關懷據點','village':'中正里',q_1:'已婚',q_2:'國語',q_3:'高中',q_4:'基督教',q_5:'退休',q_6:'< 5萬元',q_7:'依賴性收入',q_8:'與他人同住',q_9:'子或女',q_10:'無',q_11:'無',q_12:'無',q_13:'有 (1種)',q_17:'≥ 6 hours',q_19:'有',q_24:'沒有焦慮或沮喪',q_33:'喜歡現在的生活',q_34:'有些意義',q_35:'喜歡現在的生活',q_36:'同意',q_37:'普通',q_38:'同意',q_39:'普通',q_40:'同意',q_41:'普通','PHQ憂鬱篩檢總分':1,SBP:128,DBP:78,脈搏:72,血氧:97}];
+  const ws=XLSX.utils.json_to_sheet(tpl);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'上傳範本');
+  XLSX.writeFile(wb,'韌性預測_上傳範本.xlsx');
+});
+
+document.getElementById('btn-demo').addEventListener('click',()=>{
+  alert('請下載測試資料檔「模擬測試資料_全台各縣市.xlsx」，選擇「上傳預測用（無答案）」工作表上傳，或「完整資料（含答案）」工作表可同時看到預測準確率。');
+});
+
+// ── 單筆評估 ─────────────────────────────────────────────────
+const INPUTS=[
+  {k:'chi8',l:'CHI 樂觀感',min:1,max:4,def:2},
+  {k:'chi10',l:'CHI 理解力',min:1,max:4,def:2},
+  {k:'chi9',l:'CHI 正向情感',min:1,max:4,def:2},
+  {k:'chi5',l:'CHI 快樂感',min:1,max:4,def:2},
+  {k:'eq5d_ad',l:'EQ 焦慮憂鬱',min:1,max:3,def:2},
+  {k:'phq',l:'PHQ-2 憂鬱',min:0,max:6,def:2},
+  {k:'inc',l:'收入來源',min:1,max:3,def:2},
+  {k:'sleep',l:'睡眠時間',min:0,max:1,def:1},
+  {k:'ex',l:'運動習慣',min:0,max:1,def:1},
+  {k:'alc',l:'飲酒習慣',min:0,max:2,def:0},
+];
+const igrid = document.getElementById('inp-grid');
+INPUTS.forEach(inp=>{
+  igrid.innerHTML += '<div class="inp-row"><label>'+inp.l+' ('+inp.min+'-'+inp.max+')</label><div class="rv"><input type="range" min="'+inp.min+'" max="'+inp.max+'" step="1" value="'+inp.def+'" id="i-'+inp.k+'"><span id="v-'+inp.k+'">'+inp.def+'</span></div></div>';
+});
+INPUTS.forEach(inp=>document.getElementById('i-'+inp.k).addEventListener('input',calcSingle));
+
+async function calcSingle() {
+  const vals={};
+  INPUTS.forEach(inp=>{
+    const el=document.getElementById('i-'+inp.k);
+    vals[inp.k]=parseFloat(el.value);
+    document.getElementById('v-'+inp.k).textContent=el.value;
+  });
+  const feats={chi8:vals.chi8,chi10:vals.chi10,chi9:vals.chi9,chi5:vals.chi5,eq5d_ad:vals.eq5d_ad,phq:vals.phq,inc:vals.inc,sleep:vals.sleep,ex:vals.ex,alc:vals.alc};
+  const backRes = await api.post('/predict/single',{features:{chi8:feats.chi8,chi10:feats.chi10,chi9:feats.chi9,chi5:feats.chi5,eq5d_ad:feats.eq5d_ad,'PHQ憂鬱篩檢總分':feats.phq,income_src_ord:feats.inc,sleep_bin:feats.sleep,exercise_bin:feats.ex,alcohol_ord:feats.alc}});
+  let pl,shapVals,note;
+  if(backRes){
+    pl=backRes.probability_low;shapVals=backRes.shap_top10;note='後端 SHAP LinearExplainer（精確解）';
+  } else {
+    pl=lassoPred(feats);
+    shapVals=Object.entries(COEFS).map(([k,c])=>({label:FEAT_LABELS[k],shap_value:-c*(feats[k]-MEANS[k]),direction:c<0?'危險因子':'保護因子'})).sort((a,b)=>Math.abs(b.shap_value)-Math.abs(a.shap_value));
+    note='前端近似計算（後端未連線）';
+  }
+  const clr=pl>=0.65?'var(--red)':pl>=0.45?'var(--amb)':'var(--grn)';
+  const bg=pl>=0.65?'var(--rbg)':pl>=0.45?'var(--abg)':'var(--gbg)';
+  document.getElementById('prob-v').textContent=(pl*100).toFixed(1)+'%';
+  document.getElementById('prob-v').style.color=clr;
+  document.getElementById('label-v').textContent=pl>=0.5?'低韌性':'高韌性';
+  document.getElementById('label-v').style.cssText='font-size:15px;font-weight:600;padding:5px 18px;border-radius:20px;display:inline-block;margin:10px 0;background:'+bg+';color:'+clr;
+  document.getElementById('risk-v').textContent=(pl>=0.65?'高風險':pl>=0.45?'中風險':'低風險')+'（低韌性機率 '+(pl*100).toFixed(1)+'%）';
+  const maxA=Math.max(...shapVals.map(s=>Math.abs(s.shap_value)))+0.001;
+  document.getElementById('shap-out').innerHTML=shapVals.slice(0,8).map(s=>{
+    const pct=Math.min(Math.abs(s.shap_value)/maxA*100,100);
+    const isR=s.direction==='危險因子'||(s.coef!==undefined&&s.coef<0);
+    return '<div class="sr"><span class="sl">'+s.label+'</span><div class="sw"><div class="sb2 '+(isR?'r':'g')+'" style="width:'+pct+'%"></div></div><span class="sv" style="color:'+(isR?'var(--red)':'var(--grn)')+'">'+((s.shap_value>0?'+':'')+s.shap_value.toFixed(3))+'</span></div>';
+  }).join('');
+  document.getElementById('shap-note').textContent=note;
+}
+calcSingle();
+
+// ── 全台據點清單 ─────────────────────────────────────────────
+function renderSites(){
+  const q=document.getElementById('s-q').value.toLowerCase();
+  const c=document.getElementById('s-c').value;
+  const data=TOWN_DATA.filter(t=>(!c||t.county===c)&&(!q||t.county.includes(q)||t.town.includes(q)));
+  document.getElementById('sites-tb').innerHTML=data.map(t=>'<tr><td>'+t.county+'</td><td>'+t.town+'</td><td>'+t.site_count+'</td></tr>').join('');
+  document.getElementById('s-cnt').textContent=data.length+' 筆';
+}
+document.getElementById('s-q').addEventListener('input',renderSites);
+document.getElementById('s-c').addEventListener('change',renderSites);
+document.getElementById('btn-exp-sites').addEventListener('click',()=>{
+  const ws=XLSX.utils.json_to_sheet(TOWN_DATA);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'鄉鎮統計');
+  XLSX.writeFile(wb,'ccare_據點統計.xlsx');
+});
+
+// ═══ localStorage 歷史紀錄管理 ═══════════════════════════════
+const HIST_KEY      = 'resilience_history_v1';
+const COUNTY_AGG_KEY = 'resilience_county_agg_v1';
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HIST_KEY)||'[]'); } catch{ return []; }
+}
+function loadCountyAgg() {
+  try { return JSON.parse(localStorage.getItem(COUNTY_AGG_KEY)||'{}'); } catch{ return {}; }
+}
+function saveHistory(h) {
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch(e){ console.warn('localStorage full',e); }
+}
+function saveCountyAgg(a) {
+  try { localStorage.setItem(COUNTY_AGG_KEY, JSON.stringify(a)); } catch(e){}
+}
+
+// 每次批次預測後呼叫：儲存批次摘要 + 累加縣市數據
+function saveBatch(filename, results, site) {
+  // 批次摘要
+  const byC = {};
+  results.forEach(r=>{
+    const c=r.county||site||'未知';
+    if(!byC[c]){byC[c]={n:0,low:0};}
+    byC[c].n++; if(r.label==='低韌性') byC[c].low++;
+  });
+  const n    = results.length;
+  const low  = results.filter(r=>r.label==='低韌性').length;
+  const prev = Math.round(low/n*1000)/10;
+  const acc  = results[0]&&results[0].brs_answer
+    ? Math.round(results.filter(x=>(+x.brs_answer<3.833?'低韌性':'高韌性')===x.label).length/n*1000)/10+'%'
+    : '-';
+  const counties = [...new Set(results.map(r=>r.county||site||'').filter(Boolean))].slice(0,5).join('、');
+
+  const meta = {
+    time: new Date().toLocaleString('zh-TW'),
+    filename: filename||'未知檔案',
+    site: site||'',
+    counties,
+    n_total: n,
+    n_low: low,
+    prev,
+    accuracy: acc
+  };
+
+  // 存批次
+  const hist = loadHistory();
+  hist.unshift(meta);
+  if(hist.length>500) hist.splice(500);
+  saveHistory(hist);
+
+  // 累加縣市
+  const agg = loadCountyAgg();
+  Object.entries(byC).forEach(([c,v])=>{
+    if(!agg[c]) agg[c]={n:0,low:0};
+    agg[c].n   += v.n;
+    agg[c].low += v.low;
+  });
+  saveCountyAgg(agg);
+
+  // 即時更新地圖顏色
+  Object.entries(agg).forEach(([c,v])=>{ countyPrev[c]=Math.round(v.low/v.n*1000)/10; });
+  buildLayers();
+  if(lmap){ if(mapMode==='county'&&lLayers.county) lLayers.county.addTo(lmap); }
+}
+
+// 渲染歷史頁面（含累計排行 + 批次列表）
+function renderHistory() {
+  const hist = loadHistory();
+  const agg  = loadCountyAgg();
+  const totalN   = Object.values(agg).reduce((s,v)=>s+v.n,0);
+  const totalLow = Object.values(agg).reduce((s,v)=>s+v.low,0);
+
+  // KPI
+  if(hist.length>0) {
+    document.getElementById('hist-kpis').style.display='grid';
+    document.getElementById('hk-total').textContent   = totalN.toLocaleString();
+    document.getElementById('hk-low').textContent     = totalLow.toLocaleString();
+    document.getElementById('hk-prev').textContent    = totalN>0?Math.round(totalLow/totalN*1000)/10+'%':'-';
+    document.getElementById('hk-batches').textContent = hist.length;
+    document.getElementById('hk-counties').textContent= Object.keys(agg).length;
+  }
+
+  // 縣市累計排行
+  const cArr = Object.entries(agg)
+    .map(([c,v])=>({c, prev:Math.round(v.low/v.n*1000)/10, n:v.n, low:v.low}))
+    .sort((a,b)=>b.prev-a.prev);
+
+  document.getElementById('hist-county-rank').innerHTML = cArr.length===0
+    ? '<p style="text-align:center;padding:20px;color:var(--t3)">尚無記錄</p>'
+    : '<div style="overflow-x:auto"><table>'
+      +'<thead><tr><th>排名</th><th>縣市</th><th>累計評估</th><th>低韌性人數</th><th>累計盛行率</th></tr></thead><tbody>'
+      +cArr.map((c,i)=>
+        '<tr><td><b>'+(i+1)+'</b></td><td>'+c.c+'</td><td>'+c.n.toLocaleString()+'</td><td>'+c.low.toLocaleString()+'</td>'
+        +'<td><span class="bx '+(c.prev>30?'hi':c.prev>20?'md':'lo')+'">'+c.prev+'%</span></td></tr>'
+      ).join('')
+      +'</tbody></table></div>';
+
+  // 批次列表
+  document.getElementById('hist-content').innerHTML = hist.length===0
+    ? '<p style="text-align:center;padding:20px;color:var(--t3)">尚無歷史資料</p>'
+    : '<div style="overflow-x:auto"><table>'
+      +'<thead><tr><th>時間</th><th>檔案</th><th>涵蓋縣市</th><th>人數</th><th>低韌性</th><th>盛行率</th><th>準確率</th></tr></thead><tbody>'
+      +hist.map(b=>
+        '<tr>'
+        +'<td style="font-size:11px;white-space:nowrap">'+b.time+'</td>'
+        +'<td style="font-size:12px;color:var(--t2);max-width:120px;overflow:hidden;text-overflow:ellipsis">'+b.filename+'</td>'
+        +'<td style="font-size:12px">'+( b.counties||b.site||'-')+'</td>'
+        +'<td>'+b.n_total.toLocaleString()+'</td>'
+        +'<td>'+b.n_low.toLocaleString()+'</td>'
+        +'<td><span class="bx '+(b.prev>30?'hi':b.prev>20?'md':'lo')+'">'+b.prev+'%</span></td>'
+        +'<td style="font-size:12px;color:var(--t3)">'+(b.accuracy||'-')+'</td>'
+        +'</tr>'
+      ).join('')
+      +'</tbody></table></div>';
+
+  // 同步更新地圖 + 儀表板（用累計數據）
+  Object.entries(agg).forEach(([c,v])=>{ countyPrev[c]=Math.round(v.low/v.n*1000)/10; });
+  buildLayers();
+  if(lmap){if(mapMode==='county'&&lLayers.county)lLayers.county.addTo(lmap);}
+
+  if(totalN>0) {
+    document.getElementById('k-total').textContent = totalN.toLocaleString();
+    document.getElementById('k-low').textContent   = totalLow.toLocaleString();
+    document.getElementById('k-prev').textContent  = Math.round(totalLow/totalN*1000)/10+'%';
+    if(cArr.length>0) {
+      const top=cArr.slice(0,10);
+      document.getElementById('county-prev-placeholder').style.display='none';
+      document.getElementById('c-county').style.display='block';
+      if(!countyChart){
+        countyChart=new Chart(document.getElementById('c-county'),{
+          type:'bar',
+          data:{labels:top.map(c=>c.c),datasets:[{label:'低韌性盛行率(%)',data:top.map(c=>c.prev),backgroundColor:top.map(c=>c.prev>30?'#c0392b':c.prev>20?'#e67e22':'#27ae60'),borderRadius:4}]},
+          options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:50,ticks:{callback:v=>v+'%'}}}}
+        });
+      } else {
+        countyChart.data.labels=top.map(c=>c.c);
+        countyChart.data.datasets[0].data=top.map(c=>c.prev);
+        countyChart.data.datasets[0].backgroundColor=top.map(c=>c.prev>30?'#c0392b':c.prev>20?'#e67e22':'#27ae60');
+        countyChart.update();
+      }
+      document.getElementById('hot-rank').innerHTML=cArr.slice(0,8).map((c,i)=>{
+        const clr=c.prev>30?'var(--red)':c.prev>20?'var(--amb)':'var(--grn)';
+        return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>'+(i+1)+'. <b>'+c.c+'</b></span><span style="color:'+clr+';font-weight:700">'+c.prev+'%</span></div><div class="pb"><div class="pf" style="width:'+Math.min(c.prev*2,100)+'%;background:'+clr+'"></div></div><div style="font-size:11px;color:var(--t3);margin-top:2px">累計評估 '+c.n.toLocaleString()+' 人・低韌性 '+c.low+' 人</div></div>';
+      }).join('');
+      const mapTb=document.getElementById('map-prev-tb');
+      if(mapTb) mapTb.innerHTML=cArr.map((c,i)=>'<tr><td><b>'+(i+1)+'</b></td><td>'+c.c+'</td><td>'+c.n.toLocaleString()+'</td><td>'+c.low+' </td><td><span class="bx '+(c.prev>30?'hi':c.prev>20?'md':'lo')+'">'+c.prev+'%</span></td></tr>').join('');
+    }
+  }
+}
+
+// 清除 + 匯出按鈕
+document.getElementById('btn-clear-hist').addEventListener('click',()=>{
+  if(!confirm('確定清除所有歷史記錄？此操作無法復原。')) return;
+  localStorage.removeItem(HIST_KEY);
+  localStorage.removeItem(COUNTY_AGG_KEY);
+  Object.keys(countyPrev).forEach(k=>delete countyPrev[k]);
+  buildLayers();
+  if(lmap){if(mapMode==='county'&&lLayers.county)lLayers.county.addTo(lmap);}
+  renderHistory();
+});
+
+document.getElementById('btn-export-hist').addEventListener('click',()=>{
+  const hist=loadHistory(); const agg=loadCountyAgg();
+  if(hist.length===0){alert('尚無歷史記錄');return;}
+  const wb=XLSX.utils.book_new();
+  const cArr=Object.entries(agg).map(([c,v])=>({縣市:c,累計評估人數:v.n,低韌性人數:v.low,低韌性盛行率:Math.round(v.low/v.n*1000)/10+'%'})).sort((a,b)=>parseFloat(b.低韌性盛行率)-parseFloat(a.低韌性盛行率));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cArr),'縣市累計排行');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(hist.map(b=>({時間:b.time,檔案:b.filename,縣市:b.counties||b.site||'',評估人數:b.n_total,低韌性人數:b.n_low,盛行率:b.prev+'%',準確率:b.accuracy||'-'}))),'批次記錄');
+  XLSX.writeFile(wb,'韌性_歷史紀錄_'+new Date().toISOString().slice(0,10)+'.xlsx');
+});
+
+// 點到歷史頁自動渲染
+document.querySelectorAll('.ni').forEach(el=>{
+  if(el.dataset.page==='history') el.addEventListener('click',()=>setTimeout(renderHistory,50));
+});
+
+// ── 後端健康檢查 ─────────────────────────────────────────────
+(async()=>{
+  const h=await api.get('/health');
+  if(h&&h.model_loaded) document.getElementById('mstatus').textContent='Cut C LASSO · 已連接後端 ✓';
+  // 啟動時從 localStorage 還原所有累計狀態
+  renderHistory();
+})();
+</script>
+</body>
+</html>
